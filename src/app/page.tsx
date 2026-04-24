@@ -6,6 +6,10 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { 
   Calendar, 
   Clock, 
@@ -38,7 +42,11 @@ import {
   UserCheck,
   Building2,
   FileText,
-  ChevronDown
+  ChevronDown,
+  Send,
+  User,
+  Stethoscope,
+  Sparkles
 } from "lucide-react";
 
 // Navigation Items
@@ -56,8 +64,234 @@ const navItems = [
   { label: "المراجع", href: "#references" },
 ];
 
+// Booking Modal Component
+function BookingModal({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
+  const [step, setStep] = useState(1);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isSuccess, setIsSuccess] = useState(false);
+  const [formData, setFormData] = useState({
+    name: "",
+    phone: "",
+    email: "",
+    specialty: "",
+    doctor: "",
+    date: "",
+    time: "",
+    notes: ""
+  });
+
+  const specialties = [
+    { id: "general", name: "طب عام", doctors: ["د. أحمد الخالدي", "د. سارة العمري"] },
+    { id: "pediatrics", name: "طب الأطفال", doctors: ["د. محمد الحربي", "د. نورة الشهري"] },
+    { id: "cardiology", name: "طب القلب", doctors: ["د. خالد القحطاني", "د. فاطمة العريفي"] },
+    { id: "dermatology", name: "الجلدية", doctors: ["د. عبدالله الغامدي", "د. مريم الصيعري"] },
+    { id: "dentist", name: "طب الأسنان", doctors: ["د. سعيد الحويطي", "د. إيناس الحربي"] }
+  ];
+
+  const availableTimes = ["09:00", "09:30", "10:00", "10:30", "11:00", "11:30", "12:00", "14:00", "14:30", "15:00", "15:30", "16:00"];
+
+  const handleSubmit = () => {
+    setIsSubmitting(true);
+    setTimeout(() => {
+      setIsSubmitting(false);
+      setIsSuccess(true);
+      setTimeout(() => {
+        setIsSuccess(false);
+        setStep(1);
+        setFormData({ name: "", phone: "", email: "", specialty: "", doctor: "", date: "", time: "", notes: "" });
+        onOpenChange(false);
+      }, 3000);
+    }, 2000);
+  };
+
+  const selectedSpecialty = specialties.find(s => s.id === formData.specialty);
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="sm:max-w-[500px] glass-card border-0">
+        {isSuccess ? (
+          <div className="text-center py-8">
+            <div className="w-20 h-20 mx-auto mb-4 bg-green-500/20 rounded-full flex items-center justify-center animate-bounce">
+              <CheckCircle2 className="w-10 h-10 text-green-500" />
+            </div>
+            <h3 className="text-2xl font-bold mb-2">تم الحجز بنجاح!</h3>
+            <p className="text-muted-foreground mb-4">سيتم إرسال تأكيد الحجز عبر SMS</p>
+            <div className="glass-card rounded-xl p-4 text-right">
+              <p className="text-sm text-muted-foreground">رقم الحجز</p>
+              <p className="text-xl font-bold text-primary">OFOQ-{Math.random().toString(36).substr(2, 6).toUpperCase()}</p>
+            </div>
+          </div>
+        ) : (
+          <>
+            <DialogHeader>
+              <DialogTitle className="text-xl flex items-center gap-2">
+                <Sparkles className="w-5 h-5 text-primary" />
+                حجز موعد ذكي
+              </DialogTitle>
+              <DialogDescription>
+                احجز موعدك في دقائق معدودة مع نظام الجدولة الذكي
+              </DialogDescription>
+            </DialogHeader>
+
+            <div className="flex items-center justify-center gap-2 my-4">
+              {[1, 2, 3].map((s) => (
+                <div key={s} className="flex items-center">
+                  <div className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold transition-all ${
+                    step >= s ? "gradient-primary text-white" : "bg-muted text-muted-foreground"
+                  }`}>
+                    {step > s ? <CheckCircle2 className="w-4 h-4" /> : s}
+                  </div>
+                  {s < 3 && <div className={`w-12 h-1 ${step > s ? "bg-primary" : "bg-muted"}`} />}
+                </div>
+              ))}
+            </div>
+
+            <div className="space-y-4 mt-4">
+              {step === 1 && (
+                <>
+                  <div className="space-y-2">
+                    <Label htmlFor="name">الاسم الكامل *</Label>
+                    <Input id="name" placeholder="أدخل اسمك" value={formData.name} onChange={(e) => setFormData({ ...formData, name: e.target.value })} />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="phone">رقم الجوال *</Label>
+                    <Input id="phone" placeholder="05XXXXXXXX" value={formData.phone} onChange={(e) => setFormData({ ...formData, phone: e.target.value })} dir="ltr" />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="email">البريد الإلكتروني</Label>
+                    <Input id="email" type="email" placeholder="example@email.com" value={formData.email} onChange={(e) => setFormData({ ...formData, email: e.target.value })} dir="ltr" />
+                  </div>
+                </>
+              )}
+
+              {step === 2 && (
+                <>
+                  <div className="space-y-2">
+                    <Label>التخصص *</Label>
+                    <Select value={formData.specialty} onValueChange={(value) => setFormData({ ...formData, specialty: value, doctor: "" })}>
+                      <SelectTrigger>
+                        <SelectValue placeholder="اختر التخصص" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {specialties.map((s) => (
+                          <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  {formData.specialty && (
+                    <div className="space-y-2">
+                      <Label>الطبيب *</Label>
+                      <Select value={formData.doctor} onValueChange={(value) => setFormData({ ...formData, doctor: value })}>
+                        <SelectTrigger>
+                          <SelectValue placeholder="اختر الطبيب" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {selectedSpecialty?.doctors.map((d) => (
+                            <SelectItem key={d} value={d}>{d}</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  )}
+                </>
+              )}
+
+              {step === 3 && (
+                <>
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                      <Label htmlFor="date">التاريخ *</Label>
+                      <Input id="date" type="date" value={formData.date} onChange={(e) => setFormData({ ...formData, date: e.target.value })} />
+                    </div>
+                    <div className="space-y-2">
+                      <Label>الوقت *</Label>
+                      <Select value={formData.time} onValueChange={(value) => setFormData({ ...formData, time: value })}>
+                        <SelectTrigger>
+                          <SelectValue placeholder="اختر الوقت" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {availableTimes.map((t) => (
+                            <SelectItem key={t} value={t}>{t}</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="notes">ملاحظات إضافية</Label>
+                    <Input id="notes" placeholder="أي ملاحظات للطبيب..." value={formData.notes} onChange={(e) => setFormData({ ...formData, notes: e.target.value })} />
+                  </div>
+                  <div className="glass-card rounded-xl p-4 mt-4">
+                    <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                      <Brain className="w-4 h-4 text-primary" />
+                      <span>المدة المتوقعة: 15-20 دقيقة (توقع الذكاء الاصطناعي)</span>
+                    </div>
+                  </div>
+                </>
+              )}
+            </div>
+
+            <div className="flex gap-2 mt-6">
+              {step > 1 && (
+                <Button variant="outline" onClick={() => setStep(step - 1)} className="flex-1">
+                  السابق
+                </Button>
+              )}
+              {step < 3 ? (
+                <Button onClick={() => setStep(step + 1)} className="flex-1 gradient-primary text-white" disabled={
+                  (step === 1 && (!formData.name || !formData.phone)) ||
+                  (step === 2 && (!formData.specialty || !formData.doctor))
+                }>
+                  التالي
+                  <ArrowLeft className="w-4 h-4 mr-2" />
+                </Button>
+              ) : (
+                <Button onClick={handleSubmit} disabled={!formData.date || !formData.time || isSubmitting} className="flex-1 gradient-primary text-white">
+                  {isSubmitting ? (
+                    <>
+                      <div className="loading-spinner w-4 h-4 ml-2" />
+                      جاري الحجز...
+                    </>
+                  ) : (
+                    <>
+                      تأكيد الحجز
+                      <Send className="w-4 h-4 mr-2" />
+                    </>
+                  )}
+                </Button>
+              )}
+            </div>
+          </>
+        )}
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+// Video Modal Component
+function VideoModal({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="sm:max-w-[700px] glass-card border-0">
+        <DialogHeader>
+          <DialogTitle className="text-xl">شاهد كيف يعمل نظام أفق</DialogTitle>
+        </DialogHeader>
+        <div className="aspect-video bg-gradient-to-br from-primary/20 to-accent/20 rounded-xl flex items-center justify-center">
+          <div className="text-center">
+            <div className="w-20 h-20 mx-auto mb-4 bg-white/20 rounded-full flex items-center justify-center cursor-pointer hover:bg-white/30 transition-colors">
+              <PlayCircle className="w-10 h-10 text-white" />
+            </div>
+            <p className="text-white/80">الفيديو التعريفي</p>
+          </div>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 // Navigation Component
-function Navigation() {
+function Navigation({ onBookingClick }: { onBookingClick: () => void }) {
   const [isScrolled, setIsScrolled] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isDark, setIsDark] = useState(() => {
@@ -172,7 +406,7 @@ function Navigation() {
             <Button
               variant="default"
               className="hidden md:flex gradient-primary text-white shadow-lg hover:shadow-xl transition-all duration-300"
-              onClick={() => scrollToSection("#home")}
+              onClick={onBookingClick}
             >
               ابدأ الآن
               <ArrowLeft className="w-4 h-4 mr-2" />
@@ -214,7 +448,7 @@ function Navigation() {
 }
 
 // Hero Section
-function HeroSection() {
+function HeroSection({ onBookingClick, onVideoClick }: { onBookingClick: () => void; onVideoClick: () => void }) {
   return (
     <section id="home" className="min-h-screen gradient-hero flex items-center relative overflow-hidden">
       {/* Background Decorations */}
@@ -245,11 +479,11 @@ function HeroSection() {
             </p>
 
             <div className="flex flex-col sm:flex-row gap-4">
-              <Button size="lg" className="gradient-primary text-white shadow-lg hover:shadow-xl transition-all duration-300 group">
+              <Button size="lg" onClick={onBookingClick} className="gradient-primary text-white shadow-lg hover:shadow-xl transition-all duration-300 group">
                 ابدأ الآن
                 <ArrowLeft className="w-5 h-5 mr-2 group-hover:-translate-x-1 transition-transform" />
               </Button>
-              <Button size="lg" variant="outline" className="border-primary/30 hover:bg-primary/5">
+              <Button size="lg" variant="outline" onClick={onVideoClick} className="border-primary/30 hover:bg-primary/5">
                 <PlayCircle className="w-5 h-5 ml-2" />
                 شاهد العرض
               </Button>
@@ -1320,6 +1554,8 @@ function PlayCircle({ className }: { className?: string }) {
 // Main Page Component
 export default function HomePage() {
   const [loading, setLoading] = useState(true);
+  const [isBookingOpen, setIsBookingOpen] = useState(false);
+  const [isVideoOpen, setIsVideoOpen] = useState(false);
 
   useEffect(() => {
     // Simulate loading
@@ -1353,8 +1589,8 @@ export default function HomePage() {
 
   return (
     <main className="min-h-screen">
-      <Navigation />
-      <HeroSection />
+      <Navigation onBookingClick={() => setIsBookingOpen(true)} />
+      <HeroSection onBookingClick={() => setIsBookingOpen(true)} onVideoClick={() => setIsVideoOpen(true)} />
       <AboutSection />
       <HowItWorksSection />
       <FeaturesSection />
@@ -1366,6 +1602,8 @@ export default function HomePage() {
       <TeamSection />
       <ReferencesSection />
       <Footer />
+      <BookingModal open={isBookingOpen} onOpenChange={setIsBookingOpen} />
+      <VideoModal open={isVideoOpen} onOpenChange={setIsVideoOpen} />
     </main>
   );
 }
